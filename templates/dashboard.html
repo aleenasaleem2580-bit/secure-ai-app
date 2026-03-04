@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header mb-4">
+  <h2 class="page-title">
+    <i class="bi bi-grid-1x2-fill me-2 text-accent"></i>Dashboard
+  </h2>
+  <p class="page-subtitle">Overview of your SecureAI activity</p>
+</div>
+
+<!-- Stats Grid -->
+<div class="row g-4 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card">
+      <div class="stat-icon bg-blue">
+        <i class="bi bi-people-fill"></i>
+      </div>
+      <div class="stat-body">
+        <div class="stat-value">{{ total_users }}</div>
+        <div class="stat-label">Total Users</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card">
+      <div class="stat-icon bg-green">
+        <i class="bi bi-cpu-fill"></i>
+      </div>
+      <div class="stat-body">
+        <div class="stat-value">{{ total_predictions }}</div>
+        <div class="stat-label">Total Predictions</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card">
+      <div class="stat-icon bg-purple">
+        <i class="bi bi-person-check-fill"></i>
+      </div>
+      <div class="stat-body">
+        <div class="stat-value">{{ my_predictions }}</div>
+        <div class="stat-label">My Predictions</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="stat-card">
+      <div class="stat-icon bg-orange">
+        <i class="bi bi-graph-up-arrow"></i>
+      </div>
+      <div class="stat-body">
+        <div class="stat-value">{{ accuracy }}%</div>
+        <div class="stat-label">Model Accuracy</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <!-- Approval Chart -->
+  <div class="col-lg-5">
+    <div class="panel-card h-100">
+      <div class="panel-header">
+        <i class="bi bi-pie-chart-fill me-2 text-accent"></i>Prediction Results
+      </div>
+      <div class="panel-body d-flex flex-column align-items-center justify-content-center py-4">
+        {% set total = approved + denied %}
+        {% if total > 0 %}
+          {% set ap_pct = ((approved / total) * 100) | round(1) %}
+          {% set dn_pct = ((denied / total) * 100) | round(1) %}
+          <div class="donut-wrapper mb-3">
+            <svg viewBox="0 0 36 36" class="donut-chart">
+              <circle class="donut-bg" cx="18" cy="18" r="15.9" />
+              <circle class="donut-seg seg-approved" cx="18" cy="18" r="15.9"
+                      stroke-dasharray="{{ ap_pct }} {{ 100 - ap_pct }}"
+                      stroke-dashoffset="25" />
+              <circle class="donut-seg seg-denied" cx="18" cy="18" r="15.9"
+                      stroke-dasharray="{{ dn_pct }} {{ 100 - dn_pct }}"
+                      stroke-dashoffset="{{ 25 - ap_pct }}" />
+            </svg>
+            <div class="donut-label">
+              <div class="donut-total">{{ total }}</div>
+              <div class="donut-sub">total</div>
+            </div>
+          </div>
+          <div class="d-flex gap-4">
+            <div class="legend-item">
+              <span class="legend-dot bg-green"></span>
+              <span>Approved <strong>{{ approved }}</strong></span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-dot bg-red"></span>
+              <span>Denied <strong>{{ denied }}</strong></span>
+            </div>
+          </div>
+        {% else %}
+          <div class="empty-state">
+            <i class="bi bi-bar-chart-line"></i>
+            <p>No predictions yet</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Actions -->
+  <div class="col-lg-7">
+    <div class="panel-card h-100">
+      <div class="panel-header">
+        <i class="bi bi-lightning-fill me-2 text-accent"></i>Quick Actions
+      </div>
+      <div class="panel-body">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <a href="{{ url_for('predict') }}" class="action-tile action-primary">
+              <i class="bi bi-cpu-fill"></i>
+              <div>
+                <div class="action-title">New Prediction</div>
+                <div class="action-desc">Run AI loan analysis</div>
+              </div>
+            </a>
+          </div>
+          {% if current_user.role == 'admin' %}
+          <div class="col-md-6">
+            <a href="{{ url_for('admin') }}" class="action-tile action-warning">
+              <i class="bi bi-gear-fill"></i>
+              <div>
+                <div class="action-title">Admin Panel</div>
+                <div class="action-desc">Manage users & logs</div>
+              </div>
+            </a>
+          </div>
+          {% endif %}
+          <div class="col-md-6">
+            <a href="{{ url_for('predict') }}" class="action-tile action-success">
+              <i class="bi bi-shield-check-fill"></i>
+              <div>
+                <div class="action-title">SHAP Explainer</div>
+                <div class="action-desc">Understand predictions</div>
+              </div>
+            </a>
+          </div>
+          <div class="col-md-6">
+            <a href="{{ url_for('logout') }}" class="action-tile action-danger">
+              <i class="bi bi-box-arrow-right"></i>
+              <div>
+                <div class="action-title">Sign Out</div>
+                <div class="action-desc">End your session</div>
+              </div>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Activity -->
+<div class="panel-card">
+  <div class="panel-header d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-clock-history me-2 text-accent"></i>Recent Activity</span>
+    {% if current_user.role == 'admin' %}
+    <a href="{{ url_for('admin') }}" class="btn btn-sm btn-ghost">View all</a>
+    {% endif %}
+  </div>
+  <div class="panel-body p-0">
+    {% if recent_logs %}
+    <div class="table-responsive">
+      <table class="table table-dark table-hover mb-0 log-table">
+        <thead>
+          <tr>
+            <th>Event</th><th>User</th><th>Details</th><th>IP</th><th>Time</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for log in recent_logs %}
+          <tr>
+            <td><span class="event-badge event-{{ log.event_type|lower|replace('_','-') }}">{{ log.event_type }}</span></td>
+            <td><code class="text-info">{{ log.username }}</code></td>
+            <td class="text-muted small">{{ log.details }}</td>
+            <td><code class="text-secondary small">{{ log.ip_address }}</code></td>
+            <td class="text-muted small">{{ log.created_at.strftime('%b %d, %H:%M') }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state py-5">
+      <i class="bi bi-journal-text"></i>
+      <p>No activity logs yet</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

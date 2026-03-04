@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}Predict{% endblock %}
+
+{% block content %}
+<div class="page-header mb-4">
+  <h2 class="page-title">
+    <i class="bi bi-cpu-fill me-2 text-accent"></i>Loan Approval Prediction
+  </h2>
+  <p class="page-subtitle">AI-powered decision with SHAP explainability</p>
+</div>
+
+<div class="row g-4">
+  <!-- Form -->
+  <div class="col-lg-5">
+    <div class="panel-card">
+      <div class="panel-header">
+        <i class="bi bi-sliders me-2 text-accent"></i>Input Features
+      </div>
+      <div class="panel-body">
+        <form method="POST" action="{{ url_for('predict') }}" novalidate id="predictForm">
+          <div class="mb-3">
+            <label class="form-label" for="age">
+              <i class="bi bi-calendar me-1"></i>Age
+            </label>
+            <input type="number" class="form-control dark-input" id="age" name="age"
+                   min="18" max="100" step="1"
+                   value="{{ result.input.age if result else '' }}"
+                   placeholder="e.g. 35" required />
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="income">
+              <i class="bi bi-currency-dollar me-1"></i>Annual Income
+            </label>
+            <input type="number" class="form-control dark-input" id="income" name="income"
+                   min="0" step="1000"
+                   value="{{ result.input.income if result else '' }}"
+                   placeholder="e.g. 60000" required />
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="loan_amount">
+              <i class="bi bi-bank me-1"></i>Loan Amount
+            </label>
+            <input type="number" class="form-control dark-input" id="loan_amount" name="loan_amount"
+                   min="0" step="500"
+                   value="{{ result.input.loan_amount if result else '' }}"
+                   placeholder="e.g. 25000" required />
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="credit_score">
+              <i class="bi bi-bar-chart-fill me-1"></i>Credit Score
+              <span class="text-muted small">(300–850)</span>
+            </label>
+            <input type="number" class="form-control dark-input" id="credit_score" name="credit_score"
+                   min="300" max="850" step="1"
+                   value="{{ result.input.credit_score if result else '' }}"
+                   placeholder="e.g. 720" required />
+          </div>
+          <div class="mb-4">
+            <label class="form-label" for="employment_years">
+              <i class="bi bi-briefcase me-1"></i>Years Employed
+            </label>
+            <input type="number" class="form-control dark-input" id="employment_years" name="employment_years"
+                   min="0" max="50" step="1"
+                   value="{{ result.input.employment_years if result else '' }}"
+                   placeholder="e.g. 5" required />
+          </div>
+          <button type="submit" class="btn btn-primary w-100 btn-predict" id="submitBtn">
+            <span class="btn-text"><i class="bi bi-play-circle-fill me-2"></i>Run Prediction</span>
+            <span class="btn-loading d-none">
+              <span class="spinner-border spinner-border-sm me-2"></span>Analyzing...
+            </span>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Result + Explanation -->
+  <div class="col-lg-7">
+    {% if result %}
+    <!-- Decision Card -->
+    <div class="result-card result-{{ result.label|lower }} mb-4">
+      <div class="result-icon">
+        {% if result.label == 'Approved' %}
+          <i class="bi bi-check-circle-fill"></i>
+        {% else %}
+          <i class="bi bi-x-circle-fill"></i>
+        {% endif %}
+      </div>
+      <div class="result-body">
+        <div class="result-decision">{{ result.label }}</div>
+        <div class="result-sub">AI Decision — Loan Application</div>
+      </div>
+      <div class="result-confidence">
+        <div class="conf-value">{{ result.confidence }}%</div>
+        <div class="conf-label">Confidence</div>
+        <div class="conf-bar">
+          <div class="conf-fill" style="width: {{ result.confidence }}%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SHAP Explanation -->
+    {% if explanation %}
+    <div class="panel-card mb-4">
+      <div class="panel-header">
+        <i class="bi bi-diagram-3-fill me-2 text-accent"></i>SHAP Explainability
+        <span class="ms-2 badge bg-accent-subtle text-accent">AI Transparency</span>
+      </div>
+      <div class="panel-body">
+        <p class="text-muted small mb-3">
+          SHAP (SHapley Additive exPlanations) shows how each feature contributed
+          to this prediction. <span class="text-success">Green bars</span> push toward approval,
+          <span class="text-danger">red bars</span> push toward denial.
+        </p>
+        <div class="shap-chart-wrapper">
+          <img src="data:image/png;base64,{{ explanation.chart_b64 }}"
+               alt="SHAP Feature Importance" class="shap-chart" />
+        </div>
+
+        <!-- Feature Importance Table -->
+        <div class="mt-3">
+          <div class="fi-title mb-2">Feature Impact Values</div>
+          <div class="row g-2">
+            {% for feat, val in explanation.feature_importance.items() %}
+            <div class="col-sm-6">
+              <div class="fi-row">
+                <span class="fi-name">{{ feat.replace('_',' ').title() }}</span>
+                <span class="fi-val {% if val >= 0 %}positive{% else %}negative{% endif %}">
+                  {{ '+' if val >= 0 else '' }}{{ val|round(4) }}
+                </span>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    {% else %}
+    <!-- Placeholder -->
+    <div class="panel-card predict-placeholder h-100">
+      <div class="panel-body d-flex flex-column align-items-center justify-content-center py-5">
+        <div class="placeholder-icon mb-3">
+          <i class="bi bi-cpu"></i>
+        </div>
+        <h5 class="text-muted">Ready to Predict</h5>
+        <p class="text-muted small text-center">
+          Fill in the applicant details on the left and click<br/>
+          <strong class="text-accent">Run Prediction</strong> to get an AI decision with SHAP explanation.
+        </p>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('predictForm').addEventListener('submit', function() {
+  const btn = document.getElementById('submitBtn');
+  btn.querySelector('.btn-text').classList.add('d-none');
+  btn.querySelector('.btn-loading').classList.remove('d-none');
+  btn.disabled = true;
+});
+</script>
+{% endblock %}
